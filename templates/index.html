@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Northwind Analytics</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css', v=5) }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-mark">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M3 8h11a3 3 0 1 0-3-3"/>
+                    <path d="M3 12h16a3 3 0 1 1-3 3"/>
+                    <path d="M3 16h7a2.5 2.5 0 1 1-2.5 2.5"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <h2>Northwind</h2>
+                <p>Trading analytics</p>
+            </div>
+        </div>
+
+        <nav class="nav">
+
+            <button class="nav-button active" data-report="overview">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                </svg>
+                Overview
+            </button>
+
+            <button class="nav-button" data-report="customers">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/>
+                    <circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.6c2.3.3 3.7 1.9 4 4.4"/>
+                </svg>
+                Customers
+            </button>
+
+            <button class="nav-button" data-report="sales">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/>
+                </svg>
+                Sales
+            </button>
+
+            <button class="nav-button" data-report="products">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>
+                </svg>
+                Products
+            </button>
+
+            <button class="nav-button" data-report="shipping">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3v4h-7"/>
+                    <circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>
+                </svg>
+                Shipping
+            </button>
+
+            <button class="nav-button" data-report="quality">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>
+                </svg>
+                Data quality
+            </button>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-dot" id="db-status-dot"></div>
+            <span id="db-status-text">Checking database...</span>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="top-header">
+
+            <div>
+                <h1 id="page-title">Overview</h1>
+                <p id="page-description">
+                    General business performance and key metrics
+                </p>
+            </div>
+
+            <div class="header-right">
+                <span class="live-label">
+                    <span class="live-dot"></span>
+                    <span id="last-updated">Not loaded yet</span>
+                </span>
+
+                <button class="refresh-button" id="refresh-button">
+                    ↻ Refresh
+                </button>
+            </div>
+
+        </header>
+
+
+        <div id="loading-message" class="loading-message">
+            Loading report...
+        </div>
+
+        <div id="error-message" class="error-message hidden">
+            Could not load this report. Check that the server and database are running, then press Refresh.
+        </div>
+
+
+        <!-- ================= OVERVIEW ================= -->
+
+        <section class="report-section active" id="overview">
+
+            <div class="hero">
+                <div class="hero-head">
+                    <div>
+                        <p class="hero-label">Total revenue</p>
+                        <h2 class="hero-value" id="total-revenue">--</h2>
+                        <p class="hero-note">After discounts, across all orders</p>
+                    </div>
+
+                    <dl class="hero-stats">
+                        <div>
+                            <dt>Orders</dt>
+                            <dd id="total-orders">--</dd>
+                        </div>
+                        <div>
+                            <dt>Average order</dt>
+                            <dd id="average-order-value">--</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <p class="hero-chart-title">Revenue by month</p>
+                <div class="chart-box">
+                    <canvas id="overviewChart" data-theme="dark"></canvas>
+                </div>
+            </div>
+
+            <div class="ledger ledger-5">
+                <div class="ledger-item">
+                    <p>Customers</p>
+                    <h3 id="total-customers">--</h3>
+                </div>
+                <div class="ledger-item">
+                    <p>Products</p>
+                    <h3 id="total-products">--</h3>
+                </div>
+                <div class="ledger-item">
+                    <p>Categories</p>
+                    <h3 id="total-categories">--</h3>
+                </div>
+                <div class="ledger-item">
+                    <p>Employees</p>
+                    <h3 id="total-employees">--</h3>
+                </div>
+                <div class="ledger-item">
+                    <p>Suppliers</p>
+                    <h3 id="total-suppliers">--</h3>
+                </div>
+            </div>
+
+            <div class="report-grid">
+                <div class="chart-card full">
+                    <div class="card-heading">
+                        <h3>Revenue by category</h3>
+                        <p>Which product categories earn the most</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="overviewCategoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= CUSTOMERS ================= -->
+
+        <section class="report-section" id="customers">
+
+            <div class="report-grid">
+
+                <div class="chart-card">
+                    <div class="card-heading">
+                        <h3>Customer types</h3>
+                        <p>Repeat customers compared with one-time customers</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="customerTypesChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-heading">
+                        <h3>Revenue concentration</h3>
+                        <p>How much revenue comes from each customer group</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="concentrationChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card full">
+                    <div class="card-heading">
+                        <h3>Top 10 customers by revenue</h3>
+                        <p>Customers contributing the highest revenue</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="topCustomersChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="table-card">
+                <div class="table-heading">
+                    <h3>Top customers</h3>
+                    <button class="export-button" data-table="customersTable" data-filename="top_customers">⬇ Download CSV</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Country</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= SALES ================= -->
+
+        <section class="report-section" id="sales">
+
+            <div class="report-grid">
+
+                <div class="chart-card full">
+                    <div class="card-heading">
+                        <h3>Revenue by month</h3>
+                        <p>Monthly revenue generated from orders</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="monthlyRevenueChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-heading">
+                        <h3>Revenue by category</h3>
+                        <p>Revenue contribution by product category</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-heading">
+                        <h3>Revenue by discount level</h3>
+                        <p>Revenue across different discount levels</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="discountChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card full">
+                    <div class="card-heading">
+                        <h3>Average order value</h3>
+                        <p>Average revenue per order, by month</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="aovChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="table-card">
+                <div class="table-heading">
+                    <h3>Discount analysis</h3>
+                    <button class="export-button" data-table="discountTable" data-filename="discount_analysis">⬇ Download CSV</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Discount group</th>
+                                <th>Units sold</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody id="discountTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= PRODUCTS ================= -->
+
+        <section class="report-section" id="products">
+
+            <div class="report-grid">
+
+                <div class="chart-card full">
+                    <div class="card-heading">
+                        <h3>Top 10 products by units sold</h3>
+                        <p>Products with the highest sales quantities</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="topProductsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-heading">
+                        <h3>Inventory status</h3>
+                        <p>Current stock condition of all products</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="stockStatusChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-heading">
+                        <h3>Inventory alerts</h3>
+                        <p>Products that need stock attention</p>
+                    </div>
+
+                    <div class="inventory-summary" id="inventory-summary">
+                        Loading inventory information...
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="table-card">
+                <div class="table-heading">
+                    <h3>Low stock products</h3>
+                    <button class="export-button" data-table="lowStockTable" data-filename="low_stock_products">⬇ Download CSV</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Units in stock</th>
+                                <th>Reorder level</th>
+                                <th>Units on order</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lowStockTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-heading">
+                    <h3>Discontinued products</h3>
+                    <button class="export-button" data-table="discontinuedTable" data-filename="discontinued_products">⬇ Download CSV</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Units in stock</th>
+                                <th>Units on order</th>
+                            </tr>
+                        </thead>
+                        <tbody id="discontinuedTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= SHIPPING ================= -->
+
+        <section class="report-section" id="shipping">
+
+            <div class="report-grid">
+
+                <div class="chart-card">
+                    <div class="card-heading">
+                        <h3>Orders by shipper</h3>
+                        <p>Number of orders handled by each shipper</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="shipperChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-heading">
+                        <h3>Delivery status</h3>
+                        <p>Shipped date compared with required date</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="shippingStatusChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card full">
+                    <div class="card-heading">
+                        <h3>Average processing time</h3>
+                        <p>Days between order date and shipped date</p>
+                    </div>
+                    <div class="chart-box">
+                        <canvas id="processingTimeChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="table-card">
+                <div class="table-heading">
+                    <h3>Shipper performance</h3>
+                    <button class="export-button" data-table="shippersTable" data-filename="shipper_performance">⬇ Download CSV</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Shipper</th>
+                                <th>Total orders</th>
+                                <th>Average processing days</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shippersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= DATA QUALITY ================= -->
+
+        <section class="report-section" id="quality">
+
+            <div class="ledger ledger-4">
+                <div class="ledger-item">
+                    <p>Tables checked</p>
+                    <h3 id="quality-tables">--</h3>
+                </div>
+                <div class="ledger-item">
+                    <p>Rows removed in cleaning</p>
+                    <h3 id="quality-rows-removed">--</h3>
+                </div>
+                <div class="ledger-item">
+                    <p>Invalid value issues</p>
+                    <h3 id="quality-invalid">--</h3>
+                </div>
+                <div class="ledger-item">
+                    <p>Missing values</p>
+                    <h3 id="quality-missing">--</h3>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-heading">
+                    <h3>Cleaning report by table</h3>
+                    <button class="export-button" data-table="qualityTable" data-filename="cleaning_report">⬇ Download CSV</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Table</th>
+                                <th>Original rows</th>
+                                <th>Cleaned rows</th>
+                                <th>Missing values</th>
+                                <th>Required-null rows removed</th>
+                                <th>Duplicates removed</th>
+                                <th>Invalid issues</th>
+                            </tr>
+                        </thead>
+                        <tbody id="qualityTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="table-heading">
+                    <h3>Invalid values found</h3>
+                    <button class="export-button" data-table="invalidTable" data-filename="invalid_values">⬇ Download CSV</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Table</th>
+                                <th>Column</th>
+                                <th>Issue</th>
+                                <th>Count</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invalidTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="table-card action-card">
+                <div>
+                    <h3>Create cleaned CSV files</h3>
+                    <p>Saves one cleaned CSV per table in the <strong>cleaned_data</strong> folder next to app.py. The database is not changed.</p>
+                </div>
+                <button class="refresh-button" id="run-cleaning-button">Create cleaned CSV files</button>
+            </div>
+
+            <div id="quality-result" class="quality-result hidden"></div>
+
+        </section>
+
+
+        <footer>
+            <span>Northwind Analytics</span>
+            <span>Data source: PostgreSQL</span>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='script.js', v=5) }}"></script>
+
+</body>
+</html>
